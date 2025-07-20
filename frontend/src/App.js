@@ -1,51 +1,85 @@
-import { useEffect } from "react";
-import "./App.css";
+import React, { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import "./App.css";
+import { 
+  Home, 
+  Search, 
+  Library, 
+  Playlist, 
+  Sidebar, 
+  MusicPlayer, 
+  TopBar 
+} from "./components.js";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function App() {
+  const [currentTrack, setCurrentTrack] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(0.7);
+  const [playlist, setPlaylist] = useState([]);
+  const [currentPlaylistIndex, setCurrentPlaylistIndex] = useState(0);
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+  const playTrack = (track, playlistTracks = []) => {
+    setCurrentTrack(track);
+    setIsPlaying(true);
+    if (playlistTracks.length > 0) {
+      setPlaylist(playlistTracks);
+      setCurrentPlaylistIndex(playlistTracks.findIndex(t => t.id === track.id));
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const togglePlay = () => {
+    setIsPlaying(!isPlaying);
+  };
 
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+  const nextTrack = () => {
+    if (playlist.length > 0 && currentPlaylistIndex < playlist.length - 1) {
+      const nextIndex = currentPlaylistIndex + 1;
+      setCurrentPlaylistIndex(nextIndex);
+      setCurrentTrack(playlist[nextIndex]);
+    }
+  };
 
-function App() {
+  const prevTrack = () => {
+    if (playlist.length > 0 && currentPlaylistIndex > 0) {
+      const prevIndex = currentPlaylistIndex - 1;
+      setCurrentPlaylistIndex(prevIndex);
+      setCurrentTrack(playlist[prevIndex]);
+    }
+  };
+
   return (
     <div className="App">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <div className="flex h-screen bg-black text-white">
+          <Sidebar />
+          <div className="flex-1 flex flex-col">
+            <TopBar />
+            <div className="flex-1 overflow-y-auto">
+              <Routes>
+                <Route path="/" element={<Home playTrack={playTrack} />} />
+                <Route path="/search" element={<Search playTrack={playTrack} />} />
+                <Route path="/collection" element={<Library playTrack={playTrack} />} />
+                <Route path="/playlist/:id" element={<Playlist playTrack={playTrack} />} />
+              </Routes>
+            </div>
+          </div>
+        </div>
+        {currentTrack && (
+          <MusicPlayer 
+            track={currentTrack}
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={duration}
+            volume={volume}
+            onTogglePlay={togglePlay}
+            onNextTrack={nextTrack}
+            onPrevTrack={prevTrack}
+            onSeek={setCurrentTime}
+            onVolumeChange={setVolume}
+          />
+        )}
       </BrowserRouter>
     </div>
   );
