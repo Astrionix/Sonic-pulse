@@ -44,8 +44,12 @@ body {
 }
 
 /* Gradient Backgrounds */
-.bg-gradient-spotify {
+.bg-gradient-sonicpulse {
   background: linear-gradient(135deg, #1DB954 0%, #1ed760 100%);
+}
+
+.bg-gradient-pulse {
+  background: linear-gradient(135deg, #1DB954 0%, #00ff7f 50%, #1ed760 100%);
 }
 
 /* Custom animations */
