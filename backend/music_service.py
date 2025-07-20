@@ -7,7 +7,7 @@ from typing import List, Optional, Dict, Any
 import asyncio
 import httpx
 import logging
-from .models import Track, Album, Artist, TrackCreate, AlbumCreate, ArtistCreate
+from models import Track, Album, Artist, TrackCreate, AlbumCreate, ArtistCreate
 
 logger = logging.getLogger(__name__)
 
