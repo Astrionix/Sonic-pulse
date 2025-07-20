@@ -421,7 +421,7 @@ export const Playlist = ({ playTrack }) => {
             <h1 className="text-6xl font-bold mb-4">{playlist.name}</h1>
             <p className="text-gray-300 mb-4">{playlist.description}</p>
             <div className="flex items-center space-x-2 text-sm text-gray-300">
-              <span className="font-medium">Spotify</span>
+              <span className="font-medium">SonicPulse</span>
               <span>•</span>
               <span>{playlist.tracks.length} songs</span>
             </div>
