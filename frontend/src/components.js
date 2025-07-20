@@ -1,98 +1,270 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "./App.js";
+import axios from "axios";
 
-// Mock data for the Spotify clone
-const mockTracks = [
-  {
-    id: 1,
-    title: "Blinding Lights",
-    artist: "The Weeknd",
-    album: "After Hours",
-    duration: "3:20",
-    image: "https://images.unsplash.com/photo-1653579657403-25b2695601d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85"
-  },
-  {
-    id: 2,
-    title: "Shape of You",
-    artist: "Ed Sheeran",
-    album: "÷ (Divide)",
-    duration: "3:53",
-    image: "https://images.unsplash.com/photo-1653579656823-307797687591?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwyfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85"
-  },
-  {
-    id: 3,
-    title: "Don't Start Now",
-    artist: "Dua Lipa",
-    album: "Future Nostalgia",
-    duration: "3:03",
-    image: "https://images.unsplash.com/photo-1653579656806-b290ca2efd83?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwzfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85"
-  },
-  {
-    id: 4,
-    title: "Watermelon Sugar",
-    artist: "Harry Styles",
-    album: "Fine Line",
-    duration: "2:54",
-    image: "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMGFydGlzdHxlbnwwfHx8YmxhY2t8MTc1Mjk0NjkxMXww&ixlib=rb-4.1.0&q=85"
-  },
-  {
-    id: 5,
-    title: "Good 4 U",
-    artist: "Olivia Rodrigo",
-    album: "SOUR",
-    duration: "2:58",
-    image: "https://images.unsplash.com/photo-1521417531039-75e91486cc40?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwyfHxtdXNpYyUyMGFydGlzdHxlbnwwfHx8YmxhY2t8MTc1Mjk0NjkxMXww&ixlib=rb-4.1.0&q=85"
-  },
-  {
-    id: 6,
-    title: "Levitating",
-    artist: "Dua Lipa",
-    album: "Future Nostalgia",
-    duration: "3:23",
-    image: "https://images.unsplash.com/photo-1543510616-a4025b9c1434?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwzfHxtdXNpYyUyMGFydGlzdHxlbnwwfHx8YmxhY2t8MTc1Mjk0NjkxMXww&ixlib=rb-4.1.0&q=85"
-  }
-];
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
-const mockPlaylists = [
-  {
-    id: 1,
-    name: "Today's Top Hits",
-    description: "The most played songs right now.",
-    image: "https://images.unsplash.com/photo-1653579657403-25b2695601d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85",
-    tracks: mockTracks.slice(0, 4)
-  },
-  {
-    id: 2,
-    name: "Chill Vibes",
-    description: "Relax and unwind with these chill tracks.",
-    image: "https://images.unsplash.com/photo-1653579656823-307797687591?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwyfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85",
-    tracks: mockTracks.slice(2, 6)
-  },
-  {
-    id: 3,
-    name: "Workout Mix",
-    description: "High energy tracks for your workout.",
-    image: "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMGFydGlzdHxlbnwwfHx8YmxhY2t8MTc1Mjk0NjkxMXww&ixlib=rb-4.1.0&q=85",
-    tracks: mockTracks.slice(1, 5)
-  }
-];
+// Login Component
+export const Login = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { login, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
-const mockGenres = [
-  { name: "Pop", color: "bg-pink-500" },
-  { name: "Hip-Hop", color: "bg-orange-500" },
-  { name: "Rock", color: "bg-red-500" },
-  { name: "Electronic", color: "bg-blue-500" },
-  { name: "Jazz", color: "bg-purple-500" },
-  { name: "Classical", color: "bg-indigo-500" },
-  { name: "Country", color: "bg-yellow-500" },
-  { name: "R&B", color: "bg-green-500" }
-];
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/");
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    const result = await login(email, password);
+    
+    if (result.success) {
+      navigate("/");
+    } else {
+      setError(result.error);
+    }
+    
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="max-w-md w-full space-y-8 p-8">
+        {/* Logo */}
+        <div className="text-center">
+          <div className="flex justify-center items-center space-x-2 mb-4">
+            <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
+              <span className="text-black font-bold text-xl">⚡</span>
+            </div>
+            <span className="text-white font-bold text-3xl">SonicPulse</span>
+          </div>
+          <h2 className="text-white text-2xl font-bold">
+            Log in to SonicPulse
+          </h2>
+        </div>
+
+        <form className="space-y-6" onSubmit={handleSubmit}>
+          {error && (
+            <div className="bg-red-500 bg-opacity-10 border border-red-500 text-red-500 px-4 py-3 rounded">
+              {error}
+            </div>
+          )}
+          
+          <div>
+            <label htmlFor="email" className="text-white text-sm font-medium">
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Enter your email"
+            />
+          </div>
+          
+          <div>
+            <label htmlFor="password" className="text-white text-sm font-medium">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Enter your password"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-green-500 text-black py-3 px-4 rounded-full font-bold hover:bg-green-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isLoading ? "Logging in..." : "Log In"}
+          </button>
+
+          <div className="text-center">
+            <span className="text-gray-400">Don't have an account? </span>
+            <Link to="/register" className="text-green-500 hover:text-green-400 font-medium">
+              Sign up for SonicPulse
+            </Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Register Component
+export const Register = () => {
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { register, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/");
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    const result = await register(username, email, password, displayName);
+    
+    if (result.success) {
+      navigate("/");
+    } else {
+      setError(result.error);
+    }
+    
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="max-w-md w-full space-y-8 p-8">
+        {/* Logo */}
+        <div className="text-center">
+          <div className="flex justify-center items-center space-x-2 mb-4">
+            <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
+              <span className="text-black font-bold text-xl">⚡</span>
+            </div>
+            <span className="text-white font-bold text-3xl">SonicPulse</span>
+          </div>
+          <h2 className="text-white text-2xl font-bold">
+            Sign up for free to start listening
+          </h2>
+        </div>
+
+        <form className="space-y-6" onSubmit={handleSubmit}>
+          {error && (
+            <div className="bg-red-500 bg-opacity-10 border border-red-500 text-red-500 px-4 py-3 rounded">
+              {error}
+            </div>
+          )}
+          
+          <div>
+            <label htmlFor="displayName" className="text-white text-sm font-medium">
+              What should we call you?
+            </label>
+            <input
+              id="displayName"
+              type="text"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Enter a profile name"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="username" className="text-white text-sm font-medium">
+              Username
+            </label>
+            <input
+              id="username"
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Enter a username"
+            />
+          </div>
+          
+          <div>
+            <label htmlFor="email" className="text-white text-sm font-medium">
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Enter your email"
+            />
+          </div>
+          
+          <div>
+            <label htmlFor="password" className="text-white text-sm font-medium">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full px-3 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              placeholder="Create a password"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-green-500 text-black py-3 px-4 rounded-full font-bold hover:bg-green-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isLoading ? "Creating account..." : "Sign Up"}
+          </button>
+
+          <div className="text-center">
+            <span className="text-gray-400">Already have an account? </span>
+            <Link to="/login" className="text-green-500 hover:text-green-400 font-medium">
+              Log in here
+            </Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
 
 // Sidebar Component
 export const Sidebar = () => {
-  const [userPlaylists] = useState([
-    "Liked Songs", "My Playlist #1", "Road Trip", "Study Music", "Party Hits"
-  ]);
+  const [userPlaylists, setUserPlaylists] = useState([]);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchPlaylists = async () => {
+      try {
+        const response = await axios.get(`${API}/playlists`);
+        setUserPlaylists(response.data);
+      } catch (error) {
+        console.error('Failed to fetch playlists:', error);
+      }
+    };
+
+    fetchPlaylists();
+  }, []);
 
   return (
     <div className="w-60 bg-black flex flex-col">
@@ -137,11 +309,14 @@ export const Sidebar = () => {
       {/* Playlist List */}
       <div className="flex-1 px-6 mt-8">
         <div className="border-t border-gray-800 pt-4">
-          {userPlaylists.map((playlist, index) => (
-            <div key={index} className="py-2">
-              <button className="text-gray-300 hover:text-white transition-colors text-sm">
-                {playlist}
-              </button>
+          {userPlaylists.map((playlist) => (
+            <div key={playlist.id} className="py-2">
+              <Link 
+                to={`/playlist/${playlist.id}`}
+                className="text-gray-300 hover:text-white transition-colors text-sm block"
+              >
+                {playlist.name}
+              </Link>
             </div>
           ))}
         </div>
@@ -153,6 +328,8 @@ export const Sidebar = () => {
 // Top Bar Component
 export const TopBar = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
   return (
     <div className="bg-gradient-to-b from-gray-800 to-transparent h-16 flex items-center justify-between px-8">
@@ -175,8 +352,32 @@ export const TopBar = () => {
         <button className="bg-black text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-800 transition-colors">
           Upgrade
         </button>
-        <div className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
-          <UserIcon />
+        
+        <div className="relative">
+          <button 
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center hover:bg-gray-500 transition-colors"
+          >
+            <span className="text-white text-sm font-bold">
+              {user?.display_name?.charAt(0) || user?.username?.charAt(0) || 'U'}
+            </span>
+          </button>
+          
+          {showUserMenu && (
+            <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg py-2 z-50">
+              <div className="px-4 py-2 text-white text-sm">
+                <div className="font-medium">{user?.display_name || user?.username}</div>
+                <div className="text-gray-400">{user?.email}</div>
+              </div>
+              <hr className="border-gray-700 my-2" />
+              <button 
+                onClick={logout}
+                className="w-full text-left px-4 py-2 text-white text-sm hover:bg-gray-700 transition-colors"
+              >
+                Log out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -185,6 +386,41 @@ export const TopBar = () => {
 
 // Home Page Component
 export const Home = ({ playTrack }) => {
+  const [popularTracks, setPopularTracks] = useState([]);
+  const [featuredPlaylists, setFeaturedPlaylists] = useState([]);
+  const [recentlyPlayed, setRecentlyPlayed] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchHomeData = async () => {
+      try {
+        const [popularResponse, playlistsResponse, recentResponse] = await Promise.all([
+          axios.get(`${API}/tracks/popular?limit=10`),
+          axios.get(`${API}/featured/playlists?limit=6`),
+          axios.get(`${API}/play-history?limit=5`)
+        ]);
+
+        setPopularTracks(popularResponse.data);
+        setFeaturedPlaylists(playlistsResponse.data);
+        setRecentlyPlayed(recentResponse.data);
+      } catch (error) {
+        console.error('Failed to fetch home data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchHomeData();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="bg-gradient-to-b from-gray-800 to-black min-h-full flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-gradient-to-b from-gray-800 to-black min-h-full">
       <div className="px-8 py-4">
@@ -192,7 +428,7 @@ export const Home = ({ playTrack }) => {
         
         {/* Quick Access */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-          {mockPlaylists.slice(0, 6).map((playlist) => (
+          {featuredPlaylists.slice(0, 6).map((playlist) => (
             <Link 
               key={playlist.id}
               to={`/playlist/${playlist.id}`}
@@ -210,7 +446,7 @@ export const Home = ({ playTrack }) => {
                 <button 
                   onClick={(e) => {
                     e.preventDefault();
-                    playTrack(playlist.tracks[0], playlist.tracks);
+                    // We'll fetch playlist tracks when implementing this
                   }}
                   className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center hover:bg-green-400 transition-colors"
                 >
@@ -224,7 +460,7 @@ export const Home = ({ playTrack }) => {
         {/* Made for You */}
         <SectionHeader title="Made for you" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
-          {mockPlaylists.map((playlist) => (
+          {featuredPlaylists.map((playlist) => (
             <PlaylistCard 
               key={playlist.id} 
               playlist={playlist} 
@@ -234,9 +470,25 @@ export const Home = ({ playTrack }) => {
         </div>
 
         {/* Recently Played */}
-        <SectionHeader title="Recently played" />
+        {recentlyPlayed.length > 0 && (
+          <>
+            <SectionHeader title="Recently played" />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
+              {recentlyPlayed.slice(0, 5).map((track) => (
+                <TrackCard 
+                  key={track.id} 
+                  track={track} 
+                  playTrack={playTrack}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Popular Tracks */}
+        <SectionHeader title="Popular right now" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {mockTracks.slice(0, 5).map((track) => (
+          {popularTracks.slice(0, 5).map((track) => (
             <TrackCard 
               key={track.id} 
               track={track} 
@@ -252,21 +504,36 @@ export const Home = ({ playTrack }) => {
 // Search Page Component
 export const Search = ({ playTrack }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
+  const [searchResults, setSearchResults] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSearch = (query) => {
+  const handleSearch = async (query) => {
     setSearchQuery(query);
     if (query.trim()) {
-      const results = mockTracks.filter(track => 
-        track.title.toLowerCase().includes(query.toLowerCase()) ||
-        track.artist.toLowerCase().includes(query.toLowerCase()) ||
-        track.album.toLowerCase().includes(query.toLowerCase())
-      );
-      setSearchResults(results);
+      setIsLoading(true);
+      try {
+        const response = await axios.get(`${API}/search?q=${encodeURIComponent(query)}&limit=10`);
+        setSearchResults(response.data);
+      } catch (error) {
+        console.error('Search failed:', error);
+      } finally {
+        setIsLoading(false);
+      }
     } else {
-      setSearchResults([]);
+      setSearchResults(null);
     }
   };
+
+  const mockGenres = [
+    { name: "Pop", color: "bg-pink-500" },
+    { name: "Hip-Hop", color: "bg-orange-500" },
+    { name: "Rock", color: "bg-red-500" },
+    { name: "Electronic", color: "bg-blue-500" },
+    { name: "Jazz", color: "bg-purple-500" },
+    { name: "Classical", color: "bg-indigo-500" },
+    { name: "Country", color: "bg-yellow-500" },
+    { name: "R&B", color: "bg-green-500" }
+  ];
 
   return (
     <div className="bg-gradient-to-b from-gray-800 to-black min-h-full">
@@ -285,36 +552,103 @@ export const Search = ({ playTrack }) => {
           </div>
         </div>
 
-        {searchResults.length > 0 ? (
+        {isLoading && (
+          <div className="text-white text-center">Searching...</div>
+        )}
+
+        {searchResults && (
           <div>
-            <h2 className="text-2xl font-bold mb-6">Search Results</h2>
-            <div className="space-y-2">
-              {searchResults.map((track) => (
-                <div 
-                  key={track.id}
-                  className="flex items-center space-x-4 p-2 hover:bg-gray-800 hover:bg-opacity-50 rounded-lg cursor-pointer group"
-                  onClick={() => playTrack(track)}
-                >
-                  <img 
-                    src={track.image} 
-                    alt={track.title}
-                    className="w-12 h-12 rounded object-cover"
-                  />
-                  <div className="flex-1">
-                    <h4 className="font-medium">{track.title}</h4>
-                    <p className="text-sm text-gray-400">{track.artist}</p>
-                  </div>
-                  <span className="text-sm text-gray-400">{track.duration}</span>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button className="w-8 h-8 text-green-500">
-                      <PlayIcon />
-                    </button>
-                  </div>
+            {/* Tracks */}
+            {searchResults.tracks.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold mb-6">Songs</h2>
+                <div className="space-y-2">
+                  {searchResults.tracks.map((track) => (
+                    <div 
+                      key={track.id}
+                      className="flex items-center space-x-4 p-2 hover:bg-gray-800 hover:bg-opacity-50 rounded-lg cursor-pointer group"
+                      onClick={() => playTrack(track)}
+                    >
+                      <img 
+                        src={track.image} 
+                        alt={track.title}
+                        className="w-12 h-12 rounded object-cover"
+                      />
+                      <div className="flex-1">
+                        <h4 className="font-medium">{track.title}</h4>
+                        <p className="text-sm text-gray-400">{track.artist_name}</p>
+                      </div>
+                      <span className="text-sm text-gray-400">{Math.floor(track.duration / 60)}:{(track.duration % 60).toString().padStart(2, '0')}</span>
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button className="w-8 h-8 text-green-500">
+                          <PlayIcon />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+
+            {/* Artists */}
+            {searchResults.artists.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold mb-6">Artists</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {searchResults.artists.map((artist) => (
+                    <div key={artist.id} className="bg-gray-800 bg-opacity-50 p-4 rounded-lg hover:bg-opacity-75 transition-all cursor-pointer">
+                      <img 
+                        src={artist.image} 
+                        alt={artist.name}
+                        className="w-full aspect-square object-cover rounded-full shadow-lg mb-4"
+                      />
+                      <h3 className="font-medium text-center">{artist.name}</h3>
+                      <p className="text-sm text-gray-400 text-center">Artist</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Albums */}
+            {searchResults.albums.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold mb-6">Albums</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {searchResults.albums.map((album) => (
+                    <div key={album.id} className="bg-gray-800 bg-opacity-50 p-4 rounded-lg hover:bg-opacity-75 transition-all cursor-pointer">
+                      <img 
+                        src={album.image} 
+                        alt={album.title}
+                        className="w-full aspect-square object-cover rounded-lg shadow-lg mb-4"
+                      />
+                      <h3 className="font-medium">{album.title}</h3>
+                      <p className="text-sm text-gray-400">{album.artist_name}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Playlists */}
+            {searchResults.playlists.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6">Playlists</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {searchResults.playlists.map((playlist) => (
+                    <PlaylistCard 
+                      key={playlist.id} 
+                      playlist={playlist} 
+                      playTrack={playTrack}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
+        )}
+
+        {!searchResults && (
           <div>
             <h2 className="text-2xl font-bold mb-6">Browse all</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -336,7 +670,32 @@ export const Search = ({ playTrack }) => {
 
 // Library Component
 export const Library = ({ playTrack }) => {
+  const [userPlaylists, setUserPlaylists] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchLibrary = async () => {
+      try {
+        const response = await axios.get(`${API}/playlists`);
+        setUserPlaylists(response.data);
+      } catch (error) {
+        console.error('Failed to fetch library:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchLibrary();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="bg-gradient-to-b from-gray-800 to-black min-h-full flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gradient-to-b from-gray-800 to-black min-h-full">
@@ -374,25 +733,25 @@ export const Library = ({ playTrack }) => {
             </div>
             <div>
               <h4 className="font-medium text-white">Liked Songs</h4>
-              <p className="text-sm text-gray-400">{mockTracks.length} liked songs</p>
+              <p className="text-sm text-gray-400">0 liked songs</p>
             </div>
           </div>
 
-          {/* Playlists */}
-          {mockPlaylists.map((playlist) => (
+          {/* User Playlists */}
+          {userPlaylists.map((playlist) => (
             <Link
               key={playlist.id}
               to={`/playlist/${playlist.id}`}
               className="flex items-center space-x-4 p-2 hover:bg-gray-800 hover:bg-opacity-50 rounded-lg"
             >
               <img 
-                src={playlist.image} 
+                src={playlist.image || 'https://images.unsplash.com/photo-1653579657403-25b2695601d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85'} 
                 alt={playlist.name}
                 className="w-12 h-12 rounded object-cover"
               />
               <div>
                 <h4 className="font-medium text-white">{playlist.name}</h4>
-                <p className="text-sm text-gray-400">Playlist • {playlist.tracks.length} songs</p>
+                <p className="text-sm text-gray-400">Playlist • {playlist.tracks_count} songs</p>
               </div>
             </Link>
           ))}
@@ -404,7 +763,40 @@ export const Library = ({ playTrack }) => {
 
 // Playlist Component
 export const Playlist = ({ playTrack }) => {
-  const playlist = mockPlaylists[0]; // Using first playlist as example
+  const { id } = useParams();
+  const [playlist, setPlaylist] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPlaylist = async () => {
+      try {
+        const response = await axios.get(`${API}/playlists/${id}`);
+        setPlaylist(response.data);
+      } catch (error) {
+        console.error('Failed to fetch playlist:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPlaylist();
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="bg-gradient-to-b from-green-900 via-green-800 to-black min-h-full flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!playlist) {
+    return (
+      <div className="bg-gradient-to-b from-green-900 via-green-800 to-black min-h-full flex items-center justify-center">
+        <div className="text-white text-xl">Playlist not found</div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gradient-to-b from-green-900 via-green-800 to-black min-h-full">
@@ -412,7 +804,7 @@ export const Playlist = ({ playTrack }) => {
         {/* Playlist Header */}
         <div className="flex items-end space-x-6 mb-8">
           <img 
-            src={playlist.image} 
+            src={playlist.image || 'https://images.unsplash.com/photo-1653579657403-25b2695601d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85'} 
             alt={playlist.name}
             className="w-60 h-60 shadow-2xl object-cover"
           />
@@ -421,9 +813,9 @@ export const Playlist = ({ playTrack }) => {
             <h1 className="text-6xl font-bold mb-4">{playlist.name}</h1>
             <p className="text-gray-300 mb-4">{playlist.description}</p>
             <div className="flex items-center space-x-2 text-sm text-gray-300">
-              <span className="font-medium">SonicPulse</span>
+              <span className="font-medium">{playlist.owner_name}</span>
               <span>•</span>
-              <span>{playlist.tracks.length} songs</span>
+              <span>{playlist.tracks?.length || 0} songs</span>
             </div>
           </div>
         </div>
@@ -431,7 +823,11 @@ export const Playlist = ({ playTrack }) => {
         {/* Play Button */}
         <div className="flex items-center space-x-6 mb-8">
           <button 
-            onClick={() => playTrack(playlist.tracks[0], playlist.tracks)}
+            onClick={() => {
+              if (playlist.tracks && playlist.tracks.length > 0) {
+                playTrack(playlist.tracks[0], playlist.tracks);
+              }
+            }}
             className="w-14 h-14 bg-green-500 rounded-full flex items-center justify-center hover:bg-green-400 transition-colors hover:scale-105"
           >
             <PlayIcon className="ml-1" />
@@ -445,45 +841,51 @@ export const Playlist = ({ playTrack }) => {
         </div>
 
         {/* Track List */}
-        <div className="bg-black bg-opacity-20 rounded-lg">
-          <div className="grid grid-cols-12 gap-4 px-6 py-2 text-sm text-gray-400 border-b border-gray-800">
-            <div className="col-span-1">#</div>
-            <div className="col-span-6">Title</div>
-            <div className="col-span-3">Album</div>
-            <div className="col-span-2 text-right">Duration</div>
-          </div>
-          {playlist.tracks.map((track, index) => (
-            <div 
-              key={track.id}
-              className="grid grid-cols-12 gap-4 px-6 py-3 hover:bg-gray-800 hover:bg-opacity-50 cursor-pointer group"
-              onClick={() => playTrack(track, playlist.tracks)}
-            >
-              <div className="col-span-1 flex items-center text-gray-400 group-hover:hidden">
-                {index + 1}
-              </div>
-              <div className="col-span-1 hidden group-hover:flex items-center">
-                <PlayIcon className="w-4 h-4 text-white" />
-              </div>
-              <div className="col-span-6 flex items-center space-x-3">
-                <img 
-                  src={track.image} 
-                  alt={track.title}
-                  className="w-10 h-10 object-cover"
-                />
-                <div>
-                  <h4 className="font-medium text-white">{track.title}</h4>
-                  <p className="text-sm text-gray-400">{track.artist}</p>
+        {playlist.tracks && playlist.tracks.length > 0 ? (
+          <div className="bg-black bg-opacity-20 rounded-lg">
+            <div className="grid grid-cols-12 gap-4 px-6 py-2 text-sm text-gray-400 border-b border-gray-800">
+              <div className="col-span-1">#</div>
+              <div className="col-span-6">Title</div>
+              <div className="col-span-3">Album</div>
+              <div className="col-span-2 text-right">Duration</div>
+            </div>
+            {playlist.tracks.map((track, index) => (
+              <div 
+                key={track.id}
+                className="grid grid-cols-12 gap-4 px-6 py-3 hover:bg-gray-800 hover:bg-opacity-50 cursor-pointer group"
+                onClick={() => playTrack(track, playlist.tracks)}
+              >
+                <div className="col-span-1 flex items-center text-gray-400 group-hover:hidden">
+                  {index + 1}
+                </div>
+                <div className="col-span-1 hidden group-hover:flex items-center">
+                  <PlayIcon className="w-4 h-4 text-white" />
+                </div>
+                <div className="col-span-6 flex items-center space-x-3">
+                  <img 
+                    src={track.image} 
+                    alt={track.title}
+                    className="w-10 h-10 object-cover"
+                  />
+                  <div>
+                    <h4 className="font-medium text-white">{track.title}</h4>
+                    <p className="text-sm text-gray-400">{track.artist_name}</p>
+                  </div>
+                </div>
+                <div className="col-span-3 flex items-center text-gray-400">
+                  {track.album_name}
+                </div>
+                <div className="col-span-2 flex items-center justify-end text-gray-400">
+                  {Math.floor(track.duration / 60)}:{(track.duration % 60).toString().padStart(2, '0')}
                 </div>
               </div>
-              <div className="col-span-3 flex items-center text-gray-400">
-                {track.album}
-              </div>
-              <div className="col-span-2 flex items-center justify-end text-gray-400">
-                {track.duration}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center text-gray-400 py-12">
+            <p>This playlist is empty</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -516,7 +918,7 @@ export const MusicPlayer = ({
           />
           <div>
             <h4 className="font-medium text-white text-sm">{track.title}</h4>
-            <p className="text-xs text-gray-400">{track.artist}</p>
+            <p className="text-xs text-gray-400">{track.artist_name}</p>
           </div>
           <button className="text-gray-400 hover:text-white ml-4">
             <HeartIcon className="w-4 h-4" />
@@ -562,7 +964,7 @@ export const MusicPlayer = ({
             <div className="flex-1 bg-gray-600 h-1 rounded-full">
               <div className="bg-white h-1 rounded-full" style={{ width: '30%' }}></div>
             </div>
-            <span className="text-xs text-gray-400">{track.duration}</span>
+            <span className="text-xs text-gray-400">{Math.floor(track.duration / 60)}:{(track.duration % 60).toString().padStart(2, '0')}</span>
           </div>
         </div>
 
@@ -599,17 +1001,20 @@ const SectionHeader = ({ title, showAll = true }) => (
 );
 
 const PlaylistCard = ({ playlist, playTrack }) => (
-  <div className="bg-gray-800 bg-opacity-50 p-4 rounded-lg hover:bg-opacity-75 transition-all cursor-pointer group">
+  <Link
+    to={`/playlist/${playlist.id}`}
+    className="bg-gray-800 bg-opacity-50 p-4 rounded-lg hover:bg-opacity-75 transition-all cursor-pointer group"
+  >
     <div className="relative mb-4">
       <img 
-        src={playlist.image} 
+        src={playlist.image || 'https://images.unsplash.com/photo-1653579657403-25b2695601d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhbGJ1bSUyMGNvdmVyc3xlbnwwfHx8YmxhY2t8MTc1Mjk4NzgxMnww&ixlib=rb-4.1.0&q=85'} 
         alt={playlist.name}
         className="w-full aspect-square object-cover rounded-lg shadow-lg"
       />
       <button 
         onClick={(e) => {
+          e.preventDefault();
           e.stopPropagation();
-          playTrack(playlist.tracks[0], playlist.tracks);
         }}
         className="absolute bottom-2 right-2 w-12 h-12 bg-green-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all hover:bg-green-400"
       >
@@ -618,7 +1023,7 @@ const PlaylistCard = ({ playlist, playTrack }) => (
     </div>
     <h3 className="font-medium mb-2 truncate">{playlist.name}</h3>
     <p className="text-sm text-gray-400 line-clamp-2">{playlist.description}</p>
-  </div>
+  </Link>
 );
 
 const TrackCard = ({ track, playTrack }) => (
@@ -640,11 +1045,11 @@ const TrackCard = ({ track, playTrack }) => (
       </button>
     </div>
     <h3 className="font-medium mb-1 truncate">{track.title}</h3>
-    <p className="text-sm text-gray-400 truncate">{track.artist}</p>
+    <p className="text-sm text-gray-400 truncate">{track.artist_name}</p>
   </div>
 );
 
-// Icon Components (using simple SVG)
+// Icon Components (same as before)
 const HomeIcon = () => (
   <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
     <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
