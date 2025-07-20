@@ -100,9 +100,9 @@ export const Sidebar = () => {
       <div className="p-6">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-            <span className="text-black font-bold text-sm">♪</span>
+            <span className="text-black font-bold text-sm">⚡</span>
           </div>
-          <span className="text-white font-bold text-xl">Spotify</span>
+          <span className="text-white font-bold text-xl">SonicPulse</span>
         </div>
       </div>
 
